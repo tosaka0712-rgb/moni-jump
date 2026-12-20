@@ -123,37 +123,84 @@
       .icon-btn svg { width: 20px; height: 20px; display: block; }
       .icon-btn:active { transform: scale(.94); }
 
-      /* Fullscreen toggle, tucked into the stage's bottom-right corner.
-         Stays above the overlays so it is reachable on every screen. */
+      /* Fullscreen toggle in the stage's bottom-right corner. It is a
+         labelled pill (icon + 「全画面」), not icon-only, so first-time
+         players on a phone can tell what it does. Stays above the
+         overlays so it is reachable on every screen. */
       .fs-btn {
         position: absolute;
         right: 10px;
-        bottom: 10px;
-        z-index: 30;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        /* above the phone result sheets (z 60) too, so 「もどる」 stays
+           reachable from every screen while fullscreen */
+        z-index: 90;
         appearance: none;
-        border: 2px solid rgba(255,255,255,.45);
-        background: rgba(10, 13, 38, .62);
+        border: 2px solid rgba(255,255,255,.75);
+        background: rgba(10, 13, 38, .78);
         color: #fff;
-        border-radius: 12px;
-        width: 40px; height: 40px;
-        min-height: 40px;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 14.5px;
+        border-radius: 999px;
+        min-height: 44px;
         display: inline-flex; align-items: center; justify-content: center;
+        gap: 6px;
         cursor: pointer;
-        padding: 0;
+        padding: 8px 16px 8px 13px;
+        box-shadow: 0 4px 14px rgba(2, 4, 20, .45);
       }
-      .fs-btn svg { width: 21px; height: 21px; display: block; }
-      .fs-btn:active { transform: scale(.93); }
+      .fs-btn svg { width: 19px; height: 19px; display: block; flex: none; }
+      .fs-btn:active { transform: scale(.95); }
       .fs-btn[hidden] { display: none; }
-      /* In fullscreen keep the stage at exactly 16:9, centered, so the
-         canvas fit math (width-driven) and every overlay stay correct
-         on any screen shape; the rest of the screen is letterboxed. */
-      .stage:fullscreen,
-      .stage:-webkit-full-screen {
-        width: min(100vw, calc(100vh * 16 / 9));
-        height: min(calc(100vw * 9 / 16), 100vh);
-        margin: auto;
+      /* Pseudo-fullscreen fallback for browsers with no element
+         fullscreen API (iPhone Safari / in-app webviews): the stage
+         fills the viewport and the 16:9 canvas is letterboxed inside
+         it, so the game still gets as large as the screen allows. */
+      body.fs-lock { overflow: hidden; }
+      .stage.is-pseudo-fs {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        width: 100vw;
+        height: 100dvh;
+        aspect-ratio: auto;
         border-radius: 0;
         box-shadow: none;
+        background: #05071a;
+      }
+      /* In both fullscreen modes the stage fills the screen and the
+         canvas itself is letterboxed at exactly 16:9, centred — sizing
+         only the stage let some browsers stretch the canvas to a tall
+         portrait screen. Overlays cover the stage, so character select
+         stays centred whatever the screen shape. */
+      .stage.is-pseudo-fs canvas#game,
+      .stage:fullscreen canvas#game {
+        position: absolute;
+        left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(calc(100vw * 9 / 16), 100dvh);
+      }
+      .stage:-webkit-full-screen canvas#game {
+        position: absolute;
+        left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(calc(100vw * 9 / 16), 100dvh);
+      }
+      .stage:fullscreen {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        background: #05071a;
+      }
+      .stage:-webkit-full-screen {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        background: #05071a;
       }
       .stage::backdrop { background: #05071a; }
 
@@ -210,16 +257,13 @@
         text-shadow: 0 1px 6px rgba(30, 20, 60, .5);
         line-height: 1.6;
       }
-      .overlay .rules {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        color: #efeaff;
-        font-weight: 700;
-        font-size: clamp(13px, 2.6vw, 15.5px);
-        line-height: 1.8;
-        text-shadow: 0 1px 6px rgba(30, 20, 60, .5);
-        text-align: left;
+      /* One-line summary on the ready screen. The full rules live in a
+         collapsible panel below the stage: keeping all 13 lines inside
+         the 16:9 overlay overflowed it and pushed the character select
+         up out of the stage on PC. */
+      .overlay .ready-hint {
+        font-size: clamp(12.5px, 2.4vw, 15px);
+        line-height: 1.55;
       }
       .overlay .final-score {
         color: #fff;
@@ -573,6 +617,35 @@
         justify-content: flex-end;
         align-items: stretch;
       }
+      /* Second, plainly-labelled fullscreen entry point under the stage,
+         next to the jump button — the in-stage pill alone was easy to
+         miss on a phone. Both buttons drive the same toggle. */
+      .fs-under-btn {
+        appearance: none;
+        cursor: pointer;
+        background: var(--card);
+        border: 2px solid var(--gold);
+        color: #ffd76e;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 16px;
+        border-radius: 14px;
+        padding: 10px 22px;
+        min-height: 56px;
+        display: inline-flex; align-items: center; justify-content: center;
+        gap: 8px;
+      }
+      .fs-under-btn svg { width: 20px; height: 20px; display: block; flex: none; }
+      .fs-under-btn:active { transform: scale(.97); }
+      .fs-note {
+        display: none;
+        margin: 0;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        text-align: center;
+        line-height: 1.5;
+      }
       .howto {
         width: 100%;
         background: var(--card);
@@ -587,6 +660,32 @@
         align-items: center;
       }
       .howto b { color: var(--ink); }
+      .rules-details {
+        width: 100%;
+        background: var(--card);
+        border: 2px solid var(--card-line);
+        border-radius: 14px;
+        padding: 4px 14px;
+      }
+      .rules-details summary {
+        cursor: pointer;
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--ink);
+        padding: 8px 2px;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+      }
+      .rules-details .rules-list {
+        list-style: none;
+        margin: 0 0 10px;
+        padding: 0;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        line-height: 1.85;
+      }
       .jump-btn {
         appearance: none;
         border: none;
@@ -609,6 +708,9 @@
       @media (max-width: 560px) {
         .btn-row { flex-direction: column; }
         .jump-btn { width: 100%; min-height: 60px; font-size: 20px; }
+        .fs-under-btn { width: 100%; min-height: 52px; font-size: 16.5px; }
+        .fs-note { display: block; }
+        .fs-btn { font-size: 14px; min-height: 44px; padding: 8px 15px 8px 12px; }
         .wrap { padding: 12px 10px 32px; }
         /* keep the whole overlay inside the short phone stage */
         .overlay { gap: 5px; padding: 8px 10px; }
@@ -616,7 +718,7 @@
         .overlay h1 { font-size: 21px; }
         .overlay h2 { font-size: 20px; }
         .overlay p { display: none; }
-        .overlay .rules { display: none; }
+        .overlay .ready-hint { display: none; }
         .overlay p.select-label { display: block; }
         .overlay .big-btn { padding: 8px 26px; min-height: 42px; font-size: 16px; }
         .overlay .final-score { padding: 4px 14px; font-size: 14px; }
@@ -711,6 +813,18 @@
         #ov-over .card-preview, #ov-clear .card-preview { max-height: 20dvh; width: min(100%, calc(20dvh * 1200 / 630)); }
         #ov-over .big-btn, #ov-clear .big-btn { min-height: 36px; padding: 6px 22px; }
       }
+      /* Short, wide screens (a phone in landscape fullscreen): compact
+         the ready screen the same way, so character select + start stay
+         centred inside the stage instead of overflowing it. */
+      @media (max-height: 520px) and (min-width: 561px) {
+        #ov-ready { gap: 6px; padding: 10px 14px; }
+        #ov-ready h1 { font-size: 26px; }
+        #ov-ready .ready-hint { display: none; }
+        #ov-ready .char-card { padding: 5px 4px; }
+        #ov-ready .char-card .thumb { height: 52px; }
+        #ov-ready .char-card .thumb img { height: max(16px, calc(var(--th) * 0.6)); }
+        #ov-ready .big-btn { padding: 9px 32px; min-height: 46px; font-size: 18px; }
+      }
     </style>
   </head>
   <body>
@@ -779,21 +893,7 @@
             </button>
           </div>
           <button class="big-btn" id="start-btn" type="button">▶ スタート</button>
-          <ul class="rules">
-            <li>・タップ／スペース：ジャンプ（空中でもう1回で 2段ジャンプ）</li>
-            <li>・🍩 ドーナツ +30点</li>
-            <li>・敵は 踏んで たおす（+50点）／ライフは3つ</li>
-            <li>・🌈 無敵キャンディで 一定時間 無敵になれるよ</li>
-            <li>・💗 ハートを取ると ライフが1つ 回復するよ（満タンでは出ないよ）</li>
-            <li>・🏁 ゴール到達で ステージクリア！</li>
-            <li>・🚀 宇宙は最初の3ステージだけ！そのあとは ずっと地球のいろいろな場所（空・夕焼け・森・海・雪・砂漠）を めぐる旅だよ</li>
-            <li>・🍰 ステージ10・17・24…の節目には スイーツいっぱいのスペシャルステージが 待っているよ</li>
-            <li>・🎭 ステージ10をクリアすると お芝居みたいなエンディング（出演者紹介つき）が 流れるよ。そのあとも ステージ11へ つづけられるよ</li>
-            <li>・🏆 肩書きは全10段階！最高の「でんせつのもに」は 10,000点 ＋ スイーツステージのクリアで はじめて ゲットできるよ</li>
-            <li>・🎵 スタートすると かわいいBGMが 流れるよ（右上のボタンで ON／OFF）</li>
-            <li>・🌈 無敵中は BGMが テンポアップした スペシャルバージョンに 変わるよ（終わりそうになると さらに あせる感じになるよ）</li>
-            <li>・⛶ 画面右下のボタンで 全画面でも あそべるよ（対応していない端末では ボタンは出ないよ）</li>
-          </ul>
+          <p class="ready-hint">タップ／スペースでジャンプ（2段ジャンプ可）　🍩 +30点　敵を踏んで +50点　🏁 ゴールでクリア！</p>
         </div>
 
         <div class="overlay" id="ov-over" hidden>
@@ -888,16 +988,40 @@
         <button class="fs-btn" id="fs-btn" type="button" aria-label="全画面で遊ぶ" title="全画面で遊ぶ">
           <svg id="ico-fs-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
           <svg id="ico-fs-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M9 4v4a1 1 0 0 1-1 1H4"/><path d="M20 9h-4a1 1 0 0 1-1-1V4"/><path d="M15 20v-4a1 1 0 0 1 1-1h4"/><path d="M4 15h4a1 1 0 0 1 1 1v4"/></svg>
+          <span id="fs-btn-label">全画面</span>
         </button>
       </div>
 
       <div class="controls-row">
         <div class="btn-row">
+          <button class="fs-under-btn" id="fs-btn-under" type="button" aria-label="全画面で大きく遊ぶ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
+            <span id="fs-under-label">全画面で大きく遊ぶ</span>
+          </button>
           <button class="jump-btn" id="jump-btn" type="button">ジャンプ ↑</button>
         </div>
+        <p class="fs-note">「全画面」を押して、スマホを横向きにすると いちばん大きく遊べるよ。戻るときは右下の「もどる」を押してね。</p>
         <div class="howto">
-          <span><b>あそびかた：</b>タップ／スペースでジャンプ（2段ジャンプ可）。🍩 +30点、敵は踏んで +50点。ライフ3つ、当たると1つ減るよ。🌈無敵キャンディあり。💗ハートを取るとライフが1つ回復。🏁 ゴールでクリア！🚀 ステージ1〜3は宇宙、4からは ずっと地球の空・夕焼け・森・海・雪・砂漠を めぐる旅。ステージ10・17・24…の節目は スイーツいっぱいのスペシャルステージだよ。</span>
+          <span><b>あそびかた：</b>タップ／スペースでジャンプ（2段ジャンプ可）。🍩 +30点、敵は踏んで +50点。ライフ3つ、🏁 ゴールでクリア！</span>
         </div>
+        <details class="rules-details">
+          <summary>くわしい あそびかた・ステージの旅</summary>
+          <ul class="rules-list">
+            <li>・タップ／スペース：ジャンプ（空中でもう1回で 2段ジャンプ）</li>
+            <li>・🍩 ドーナツ +30点</li>
+            <li>・敵は 踏んで たおす（+50点）／ライフは3つ、当たると1つ減るよ</li>
+            <li>・🌈 無敵キャンディで 一定時間 無敵になれるよ</li>
+            <li>・💗 ハートを取ると ライフが1つ 回復するよ（満タンでは出ないよ）</li>
+            <li>・🏁 ゴール到達で ステージクリア！</li>
+            <li>・🚀 宇宙は最初の3ステージだけ！そのあとは ずっと地球のいろいろな場所（空・夕焼け・森・海・雪・砂漠）を めぐる旅だよ</li>
+            <li>・🍰 ステージ10・17・24…の節目には スイーツいっぱいのスペシャルステージが 待っているよ</li>
+            <li>・🎭 ステージ10をクリアすると お芝居みたいなエンディング（出演者紹介つき）が 流れるよ。そのあとも ステージ11へ つづけられるよ</li>
+            <li>・🏆 肩書きは全10段階！最高の「でんせつのもに」は 10,000点 ＋ スイーツステージのクリアで はじめて ゲットできるよ</li>
+            <li>・🎵 スタートすると かわいいBGMが 流れるよ（右上のボタンで ON／OFF）</li>
+            <li>・🌈 無敵中は BGMが テンポアップした スペシャルバージョンに 変わるよ（終わりそうになると さらに あせる感じになるよ）</li>
+            <li>・⛶「全画面」ボタン（画面の右下／ジャンプボタンのとなり）で 画面いっぱいに広げて遊べるよ。スマホは横向きがおすすめ。戻るときは右下の「もどる」を押してね</li>
+          </ul>
+        </details>
       </div>
       <div class="share-toast" id="share-toast" role="status" aria-live="polite" hidden></div>
     </main>
@@ -2136,47 +2260,75 @@
         // ---------- fullscreen ----------
         // The stage element itself goes fullscreen; CSS keeps it at
         // exactly 16:9 centered, so canvas fit and overlays stay put.
-        // iPhone Safari has no element fullscreen API: there the button
-        // is hidden outright (never shown dead), and if a request is
-        // refused at runtime a small notice explains instead.
+        // Two labelled buttons drive it (in-stage pill + under-stage
+        // button) so the way in is obvious on a phone. Where the
+        // element fullscreen API is missing or refused (iPhone Safari,
+        // in-app webviews) the button is NOT hidden: it falls back to
+        // pseudo-fullscreen, filling the viewport with the stage.
         var fsBtn = document.getElementById('fs-btn');
+        var fsBtnUnder = document.getElementById('fs-btn-under');
         var fsRequestFn = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen || null;
+        var pseudoFs = false;
         function fsCurrentEl() {
           return document.fullscreenElement || document.webkitFullscreenElement || null;
         }
-        if (!fsRequestFn || document.fullscreenEnabled === false) {
-          fsBtn.hidden = true;
-        }
+        function fsIsOn() { return !!fsCurrentEl() || pseudoFs; }
         function syncFsBtn() {
-          var on = !!fsCurrentEl();
+          var on = fsIsOn();
           document.getElementById('ico-fs-expand').style.display = on ? 'none' : '';
           document.getElementById('ico-fs-shrink').style.display = on ? '' : 'none';
-          fsBtn.setAttribute('aria-label', on ? '全画面を終わる' : '全画面で遊ぶ');
-          fsBtn.title = on ? '全画面を終わる' : '全画面で遊ぶ';
+          document.getElementById('fs-btn-label').textContent = on ? 'もどる' : '全画面';
+          document.getElementById('fs-under-label').textContent = on ? '全画面を終わる' : '全画面で大きく遊ぶ';
+          fsBtn.setAttribute('aria-label', on ? '全画面を終わる' : '全画面で大きく遊ぶ');
+          fsBtn.title = on ? '全画面を終わる' : '全画面で大きく遊ぶ';
+          fsBtnUnder.setAttribute('aria-label', on ? '全画面を終わる' : '全画面で大きく遊ぶ');
+          stageEl.classList.toggle('is-pseudo-fs', pseudoFs);
+          document.body.classList.toggle('fs-lock', pseudoFs);
           requestAnimationFrame(fit);
         }
-        fsBtn.addEventListener('click', function (e) {
+        function enterPseudoFs() {
+          pseudoFs = true;
+          syncFsBtn();
+          if (window.innerHeight > window.innerWidth) {
+            showShareToast('画面いっぱいに広げたよ', 'スマホを横向きにすると さらに大きくなるよ。戻るときは右下の「もどる」', 4500);
+          }
+        }
+        function toggleFs(e) {
           e.stopPropagation();
           if (fsCurrentEl()) {
             if (document.exitFullscreen) document.exitFullscreen();
             else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             return;
           }
-          if (!fsRequestFn) {
-            showShareToast('この端末・ブラウザでは 全画面に 対応していないよ', '', 4500);
+          if (pseudoFs) {
+            pseudoFs = false;
+            syncFsBtn();
+            return;
+          }
+          if (!fsRequestFn || document.fullscreenEnabled === false) {
+            enterPseudoFs();
             return;
           }
           try {
             var fsPromise = fsRequestFn.call(stageEl);
-            if (fsPromise && fsPromise.catch) {
-              fsPromise.catch(function () {
-                showShareToast('この端末・ブラウザでは 全画面に できなかったよ', '', 4500);
-              });
+            if (fsPromise && fsPromise.then) {
+              fsPromise.then(function () {
+                // Best effort: landscape suits the 16:9 stage on phones.
+                try {
+                  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+                      screen.orientation && screen.orientation.lock) {
+                    var lockPromise = screen.orientation.lock('landscape');
+                    if (lockPromise && lockPromise.catch) lockPromise.catch(function () {});
+                  }
+                } catch (lockErr) {}
+              }, function () { enterPseudoFs(); });
             }
           } catch (err) {
-            showShareToast('この端末・ブラウザでは 全画面に 対応していないよ', '', 4500);
+            enterPseudoFs();
           }
-        });
+        }
+        fsBtn.addEventListener('click', toggleFs);
+        fsBtnUnder.addEventListener('click', toggleFs);
         document.addEventListener('fullscreenchange', syncFsBtn);
         document.addEventListener('webkitfullscreenchange', syncFsBtn);
 
@@ -2194,6 +2346,9 @@
             if (e.target && (e.target.tagName === 'BUTTON') && state === 'playing') return;
             e.preventDefault();
             if (!e.repeat) pressAction();
+          } else if (e.code === 'Escape' && pseudoFs) {
+            pseudoFs = false;
+            syncFsBtn();
           } else if (e.code === 'KeyP' || e.code === 'Escape') {
             if (state === 'playing') pauseGame(); else if (state === 'paused') resumeGame();
           }
