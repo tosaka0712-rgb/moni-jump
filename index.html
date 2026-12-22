@@ -2336,6 +2336,7 @@
 
         stageEl.addEventListener('pointerdown', function (e) {
           if (e.target.closest('button')) return;
+          if (state !== 'playing' && state !== 'ready') return; // result screens: scroll/share freely, buttons only
           e.preventDefault();
           pressAction();
         });
